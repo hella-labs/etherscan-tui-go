@@ -148,7 +148,7 @@ git push origin v0.0.1
 
 ## Maintained by:
 
-[Hella Web3 Labs](https://hella.website/)
+[Hella Web3 Labs](https://hellalabs.dev)
 
 ## License
 
