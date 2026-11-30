@@ -6,6 +6,10 @@
     <img alt="Build+Test Status" src="https://github.com/anataliocs/etherscan-tui-go/actions/workflows/go.yml/badge.svg">
 </a>
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/hella-labs/etherscan-tui-go.svg)](https://pkg.go.dev/github.com/hella-labs/etherscan-tui-go)
+
+[![Release](https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml/badge.svg)](https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml)
+
 </div>
 
 # Ethereum Transaction Explorer
