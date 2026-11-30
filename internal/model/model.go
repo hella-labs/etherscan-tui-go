@@ -8,6 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/hella-labs/etherscan-tui-go/internal/abi"
 	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
 	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/block"
 	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/errorview"
@@ -184,4 +185,28 @@ func fetchLatestBlockCmd(ctx goctx.Context, client *etherscan.Client) tea.Cmd {
 		}
 		return latestBlockMsg{blockNumber: blockNum, lastTxHash: txHash}
 	}
+}
+
+// decodeInputCmd fetches the ABI of the called contract and decodes the transaction input with it.
+func decodeInputCmd(ctx goctx.Context, client *etherscan.Client, req transaction.DecodeRequestMsg) tea.Cmd {
+	return func() tea.Msg {
+		call, err := decodeInput(ctx, client, req.To, req.Input)
+		return transaction.DecodedMsg{Hash: req.Hash, Call: call, Err: err}
+	}
+}
+
+func decodeInput(ctx goctx.Context, client *etherscan.Client, to etherscan.Address, input string) (*abi.Call, error) {
+	abis, err := client.FetchContractABIs(ctx, to)
+	if err != nil {
+		return nil, err
+	}
+	var methods []abi.Method
+	for _, a := range abis {
+		parsed, err := abi.ParseABI(a)
+		if err != nil {
+			return nil, err
+		}
+		methods = append(methods, parsed...)
+	}
+	return abi.Decode(methods, input)
 }

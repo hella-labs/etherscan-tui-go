@@ -107,7 +107,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.blockData = nil // Reset block data
 		m.state = resultState
 		m.transaction = transaction.New(m.ctx, m.tx)
-		m.footer.SetHelp("(r) refresh • (p) prev tx • (n) next tx • (backspace/enter/esc) search again • (ctrl+c) quit")
+		help := txHelp
+		if m.transaction.HasInputData() {
+			help = txDecodeHelp + help
+		}
+		m.footer.SetHelp(help)
 		return m, m.loader.SetPercent(1.0)
 	case blockMsg:
 		m.blockData = msg.block
@@ -116,6 +120,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.block = block.New(m.ctx, m.blockData)
 		m.footer.SetHelp(blockHelp)
 		return m, m.loader.SetPercent(1.0)
+	case transaction.DecodeRequestMsg:
+		return m, decodeInputCmd(context.Background(), m.client, msg)
 	case block.SelectTxMsg:
 		m.state = loadingState
 		m.loader.SetText(string(msg.Hash))
@@ -148,8 +154,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.input, cmd = m.input.Update(msg)
 	cmds = append(cmds, cmd)
 
-	m.transaction, cmd = m.transaction.Update(msg)
-	cmds = append(cmds, cmd)
+	// Only the visible transaction view receives key presses, so typing in the input does not toggle it.
+	if m.state == resultState && m.tx != nil {
+		m.transaction, cmd = m.transaction.Update(msg)
+		cmds = append(cmds, cmd)
+	}
 
 	// Only the visible block view receives key presses, so typing in the input does not move its cursor.
 	if m.state == resultState && m.blockData != nil {
@@ -165,6 +174,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	return m, tea.Batch(cmds...)
 }
+
+// txHelp is the footer help shown on the transaction view.
+const txHelp = "(r) refresh • (p) prev tx • (n) next tx • (backspace/enter/esc) search again • (ctrl+c) quit"
+
+// txDecodeHelp is prepended to txHelp when the transaction has input data to decode.
+const txDecodeHelp = "(v) decode input • "
 
 // blockHelp is the footer help shown on the block view.
 const blockHelp = "(↑/↓ j/k) select tx • (enter) open tx • (backspace/esc) search again • (ctrl+c) quit"

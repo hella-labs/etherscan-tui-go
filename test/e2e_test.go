@@ -117,6 +117,11 @@ func waitForText(t *testing.T, tm *teatest.TestModel, target string) {
 	}, teatest.WithDuration(time.Second*20), teatest.WithCheckInterval(time.Millisecond*200))
 }
 
+// transferInput is calldata for transfer(0xdac17f958d2ee523a2206206994597c13d831ec7, 1000).
+const transferInput = "0xa9059cbb" +
+	"000000000000000000000000dac17f958d2ee523a2206206994597c13d831ec7" +
+	"00000000000000000000000000000000000000000000000000000000000003e8"
+
 func TestE2E(t *testing.T) {
 	// 1. Setup Mock Server
 	mockHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -130,6 +135,8 @@ func TestE2E(t *testing.T) {
 				w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"hash":"0x123","blockNumber":"0x100","type":"0x2","from":"0xaaa","to":"0xbbb","value":"0xde0b6b3a7640000","input":"0x"}}`)) //nolint:errcheck // mock server
 			case "0x456":
 				w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"hash":"0x456","blockNumber":"0x100","type":"0x2","from":"0xccc","to":"0xddd","value":"0x0","input":"0x"}}`)) //nolint:errcheck // mock server
+			case "0xdec":
+				w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"hash":"0xdec","blockNumber":"0x101","type":"0x2","from":"0xeee","to":"0xtoken","value":"0x0","input":"` + transferInput + `"}}`)) //nolint:errcheck // mock server
 			case "0x789":
 				w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"hash":"0x789","blockNumber":"0x101","type":"0x2","from":"0xeee","to":"0xfff","value":"0x0","input":"0x"}}`)) //nolint:errcheck // mock server
 			default:
@@ -149,6 +156,8 @@ func TestE2E(t *testing.T) {
 			w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"status":"0x1","gasUsed":"0x5208","effectiveGasPrice":"0x3b9aca00"}}`)) //nolint:errcheck // mock server
 		case "eth_blockNumber":
 			w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":"0x100"}`)) //nolint:errcheck // mock server
+		case "getsourcecode":
+			w.Write([]byte(`{"status":"1","message":"OK","result":[{"ABI":"[{\"type\":\"function\",\"name\":\"transfer\",\"inputs\":[{\"name\":\"to\",\"type\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\"}]}]","Proxy":"0","Implementation":""}]}`)) //nolint:errcheck // mock server
 		case "eth_getCode":
 			w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":"0x"}`)) //nolint:errcheck // mock server
 		default:
@@ -223,6 +232,22 @@ func TestE2E(t *testing.T) {
 	t.Log("Found 0x123 again.")
 
 	// Test Search Again (Esc)
+	tm.Send(tea.KeyMsg{Type: tea.KeyEsc})
+	waitForText(t, tm, "Enter transaction or block hash")
+
+	// Test Decode Input (v)
+	tm.Type("0xdec")
+	tm.Send(tea.KeyMsg{Type: tea.KeyEnter})
+	waitForText(t, tm, "Hash: 0xdec")
+	waitForText(t, tm, "(v) view decoded")
+	tm.Send(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'v'}})
+	t.Log("Waiting for decoded input data...")
+	waitForText(t, tm, "Input Data (Decoded)")
+	waitForText(t, tm, "transfer(address to, uint256 amount)")
+	waitForText(t, tm, "MethodID: 0xa9059cbb")
+	waitForText(t, tm, "0xdac17f958d2ee523a2206206994597c13d831ec7")
+	t.Log("Found decoded input.")
+
 	tm.Send(tea.KeyMsg{Type: tea.KeyEsc})
 	waitForText(t, tm, "Enter transaction or block hash")
 

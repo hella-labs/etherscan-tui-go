@@ -4,8 +4,10 @@ import (
 	"strings"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"github.com/hella-labs/etherscan-tui-go/internal/abi"
 	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
 	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
 	"github.com/hella-labs/etherscan-tui-go/internal/tui/theme"
@@ -272,4 +274,106 @@ func TestCalculateWidths(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDecodeInputToggle(t *testing.T) {
+	ctx := &context.ProgramContext{Theme: theme.DefaultTheme(), ScreenWidth: 200, ScreenHeight: 50}
+	input := "0xa9059cbb" +
+		"000000000000000000000000dac17f958d2ee523a2206206994597c13d831ec7" +
+		"00000000000000000000000000000000000000000000000000000000000003e8"
+	tx := &etherscan.Transaction{Hash: "0xabc", To: "0xtoken", Input: input}
+	vKey := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("v")}
+
+	t.Run("First toggle requests decoding", func(t *testing.T) {
+		m := New(ctx, tx)
+		if !strings.Contains(m.View(), "Input Data (Raw Hex)") || !strings.Contains(m.View(), "(v) view decoded") {
+			t.Fatal("hex view should be the default")
+		}
+
+		m, cmd := m.Update(vKey)
+		if cmd == nil {
+			t.Fatal("expected a decode request")
+		}
+		req, ok := cmd().(DecodeRequestMsg)
+		if !ok || req.Hash != "0xabc" || req.To != "0xtoken" || req.Input != input {
+			t.Fatalf("unexpected request: %#v", req)
+		}
+		view := m.View()
+		if !strings.Contains(view, "Input Data (Decoded)") || !strings.Contains(view, "Decoding input data") {
+			t.Error("decoded view should show loading state")
+		}
+	})
+
+	t.Run("Decoded call renders signature, MethodID and params", func(t *testing.T) {
+		m, _ := New(ctx, tx).Update(vKey)
+		m, _ = m.Update(DecodedMsg{Hash: "0xabc", Call: &abi.Call{
+			MethodID:  "0xa9059cbb",
+			Name:      "transfer",
+			Signature: "transfer(address to, uint256 amount)",
+			Params: []abi.Param{
+				{Name: "to", Type: "address", Value: "0xdac17f958d2ee523a2206206994597c13d831ec7"},
+				{Name: "amount", Type: "uint256", Value: "1000"},
+			},
+		}})
+		view := m.View()
+		for _, want := range []string{
+			"Function:", "transfer(address to, uint256 amount)",
+			"MethodID:", "0xa9059cbb",
+			"#", "Name", "Type", "Data",
+			"to", "address", "0xdac17f958d2ee523a2206206994597c13d831ec7",
+			"amount", "uint256", "1000",
+		} {
+			if !strings.Contains(view, want) {
+				t.Errorf("decoded view missing %q", want)
+			}
+		}
+
+		// Toggling back shows hex again without a new request.
+		m, cmd := m.Update(vKey)
+		if cmd != nil || !strings.Contains(m.View(), "0000:") {
+			t.Error("second toggle should return to hex without a request")
+		}
+		if _, cmd = m.Update(vKey); cmd != nil {
+			t.Error("decoded result should be reused without a new request")
+		}
+	})
+
+	t.Run("Unverified contract falls back to raw words", func(t *testing.T) {
+		m, _ := New(ctx, tx).Update(vKey)
+		m, _ = m.Update(DecodedMsg{Hash: "0xabc", Err: etherscan.ErrContractNotVerified})
+		view := m.View()
+		for _, want := range []string{"unknown", "not verified", "MethodID:", "0xa9059cbb", "[0]:", "[1]:", "03e8"} {
+			if !strings.Contains(view, want) {
+				t.Errorf("fallback view missing %q", want)
+			}
+		}
+	})
+
+	t.Run("Stale result is ignored", func(t *testing.T) {
+		m, _ := New(ctx, tx).Update(vKey)
+		m, _ = m.Update(DecodedMsg{Hash: "0xother", Err: etherscan.ErrContractNotVerified})
+		if !strings.Contains(m.View(), "Decoding input data") {
+			t.Error("result for another transaction should be ignored")
+		}
+	})
+
+	t.Run("Contract creation is not requested", func(t *testing.T) {
+		m, cmd := New(ctx, &etherscan.Transaction{Hash: "0xdeploy", Input: "0x6080604052"}).Update(vKey)
+		if cmd != nil {
+			t.Error("contract creation should not request decoding")
+		}
+		if !strings.Contains(m.View(), "contract creation") {
+			t.Error("view should explain contract creation input")
+		}
+	})
+
+	t.Run("No input ignores key", func(t *testing.T) {
+		m := New(ctx, &etherscan.Transaction{Hash: "0x1", To: "0x2", Input: "0x"})
+		if m.HasInputData() {
+			t.Error("0x input has no data")
+		}
+		if _, cmd := m.Update(vKey); cmd != nil {
+			t.Error("expected no request without input data")
+		}
+	})
 }

@@ -2,6 +2,7 @@
 package etherscan
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -369,4 +370,90 @@ func doRequest[T any](ctx context.Context, c *Client, url string) (*ProxyRespons
 	}
 
 	return &proxyResp, nil
+}
+
+// ErrContractNotVerified is returned when a contract's source code (and therefore its ABI) is not verified on Etherscan.
+var ErrContractNotVerified = errors.New("contract source code not verified on Etherscan")
+
+// notVerifiedABI is the ABI value Etherscan returns for unverified contracts and EOAs.
+const notVerifiedABI = "Contract source code not verified"
+
+// sourceCodeResult is one entry of a contract getsourcecode response.
+// Etherscan defines these keys in PascalCase.
+type sourceCodeResult struct {
+	ABI            string `json:"ABI"`            //nolint:tagliatelle // Etherscan API key
+	Proxy          string `json:"Proxy"`          //nolint:tagliatelle // Etherscan API key
+	Implementation string `json:"Implementation"` //nolint:tagliatelle // Etherscan API key
+}
+
+// FetchContractABIs returns the JSON ABIs needed to decode calls to the contract at address.
+// For a proxy contract, the implementation's ABI is appended after the proxy's own ABI.
+// Returns ErrContractNotVerified when the contract has no verified ABI.
+func (c *Client) FetchContractABIs(ctx context.Context, address Address) ([]string, error) {
+	abi, implementation, err := c.fetchContractABI(ctx, address)
+	if err != nil {
+		return nil, err
+	}
+	abis := []string{abi}
+
+	if implementation != "" {
+		implABI, _, err := c.fetchContractABI(ctx, implementation)
+		switch {
+		case errors.Is(err, ErrContractNotVerified):
+			// The proxy's own ABI still decodes admin calls; the implementation simply adds nothing.
+		case err != nil:
+			return nil, fmt.Errorf("fetch implementation ABI for proxy %s: %w", address, err)
+		default:
+			abis = append(abis, implABI)
+		}
+	}
+	return abis, nil
+}
+
+// fetchContractABI fetches a single contract's ABI and, if it is a proxy, its implementation address.
+func (c *Client) fetchContractABI(ctx context.Context, address Address) (string, Address, error) {
+	if c.apiKey == "" {
+		return "", "", errors.New("ETHERSCAN_API_KEY environment variable is not set")
+	}
+
+	url := fmt.Sprintf("%s?chainid=%d&module=contract&action=getsourcecode&address=%s&apikey=%s", c.baseURL, c.chainID, address, c.apiKey)
+
+	body, err := c.doRequestWithRetry(ctx, url)
+	if err != nil {
+		return "", "", err
+	}
+
+	var resp struct {
+		Status  string          `json:"status"`
+		Message string          `json:"message"`
+		Result  json.RawMessage `json:"result"`
+	}
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return "", "", fmt.Errorf("failed to decode response: %w", err)
+	}
+	if resp.Status != "1" {
+		// On errors Etherscan returns the reason as a string result.
+		var reason string
+		_ = json.Unmarshal(resp.Result, &reason)
+		return "", "", fmt.Errorf("Etherscan API error: %s", cmp.Or(reason, resp.Message))
+	}
+
+	var results []sourceCodeResult
+	if err := json.Unmarshal(resp.Result, &results); err != nil {
+		return "", "", fmt.Errorf("failed to decode source code result: %w", err)
+	}
+	if len(results) == 0 {
+		return "", "", errors.New("Etherscan API error: empty source code result")
+	}
+
+	r := results[0]
+	if r.ABI == "" || strings.HasPrefix(r.ABI, notVerifiedABI) {
+		return "", "", ErrContractNotVerified
+	}
+
+	var implementation Address
+	if r.Proxy == "1" && r.Implementation != "" && !strings.EqualFold(r.Implementation, string(address)) {
+		implementation = Address(r.Implementation)
+	}
+	return r.ABI, implementation, nil
 }

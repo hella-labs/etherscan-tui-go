@@ -2,8 +2,10 @@
 package etherscan
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -248,5 +250,62 @@ func TestFetchBlockDetails_Reward(t *testing.T) {
 
 	if !strings.Contains(details.BlockReward, "1 ETH") {
 		t.Errorf("Expected BlockReward to contain '1 ETH', got %s", details.BlockReward)
+	}
+}
+
+func TestFetchContractABIs(t *testing.T) {
+	responses := map[string]string{
+		"0xtoken":      `{"status":"1","message":"OK","result":[{"ABI":"[\"token\"]","Proxy":"0","Implementation":""}]}`,
+		"0xproxy":      `{"status":"1","message":"OK","result":[{"ABI":"[\"proxy\"]","Proxy":"1","Implementation":"0ximpl"}]}`,
+		"0ximpl":       `{"status":"1","message":"OK","result":[{"ABI":"[\"impl\"]","Proxy":"0","Implementation":""}]}`,
+		"0xproxy2":     `{"status":"1","message":"OK","result":[{"ABI":"[\"proxy\"]","Proxy":"1","Implementation":"0xunverified"}]}`,
+		"0xunverified": `{"status":"1","message":"OK","result":[{"ABI":"Contract source code not verified","Proxy":"0","Implementation":""}]}`,
+		"0xbadkey":     `{"status":"0","message":"NOTOK","result":"Invalid API Key"}`,
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if q.Get("module") != "contract" || q.Get("action") != "getsourcecode" {
+			t.Errorf("unexpected request %s", r.URL)
+		}
+		w.Write([]byte(responses[q.Get("address")])) //nolint:errcheck // mock server
+	}))
+	defer server.Close()
+
+	client := NewClient("test-api-key")
+	client.baseURL = server.URL
+
+	tests := []struct {
+		address Address
+		want    []string
+		wantErr string
+		notVer  bool
+	}{
+		{address: "0xtoken", want: []string{`["token"]`}},
+		{address: "0xproxy", want: []string{`["proxy"]`, `["impl"]`}},
+		{address: "0xproxy2", want: []string{`["proxy"]`}},
+		{address: "0xunverified", notVer: true},
+		{address: "0xbadkey", wantErr: "Invalid API Key"},
+	}
+	for _, tt := range tests {
+		t.Run(string(tt.address), func(t *testing.T) {
+			got, err := client.FetchContractABIs(t.Context(), tt.address)
+			switch {
+			case tt.notVer:
+				if !errors.Is(err, ErrContractNotVerified) {
+					t.Errorf("expected ErrContractNotVerified, got %v", err)
+				}
+			case tt.wantErr != "":
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("expected error containing %q, got %v", tt.wantErr, err)
+				}
+			default:
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !slices.Equal(got, tt.want) {
+					t.Errorf("got %v, want %v", got, tt.want)
+				}
+			}
+		})
 	}
 }
