@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
@@ -49,7 +50,7 @@ func TestBlock(t *testing.T) {
 	t.Run("Update", func(t *testing.T) {
 		m := New(ctx, mockBlock)
 		updated, cmd := m.Update(nil)
-		if updated != m {
+		if updated.cursor != m.cursor || updated.offset != m.offset {
 			t.Error("expected no state change in Update")
 		}
 		if cmd != nil {
@@ -190,7 +191,7 @@ func TestBlockTransactionsColumn(t *testing.T) {
 		if !strings.Contains(view, "0xtx24") || strings.Contains(view, "0xtx25") {
 			t.Error("list should be truncated to the available height")
 		}
-		if !strings.Contains(view, "… and 5 more") {
+		if !strings.Contains(view, "↓ 5 more") {
 			t.Error("view should show remaining transaction count")
 		}
 	})
@@ -208,6 +209,96 @@ func TestBlockTransactionsColumn(t *testing.T) {
 		view := New(ctx, &etherscan.Block{Hash: "0x1"}).View()
 		if !strings.Contains(view, "No transactions in this block") {
 			t.Error("view should show empty state")
+		}
+	})
+}
+
+func keyPress(k string) tea.KeyMsg {
+	switch k {
+	case "up":
+		return tea.KeyMsg{Type: tea.KeyUp}
+	case "down":
+		return tea.KeyMsg{Type: tea.KeyDown}
+	case "pgdown":
+		return tea.KeyMsg{Type: tea.KeyPgDown}
+	case "enter":
+		return tea.KeyMsg{Type: tea.KeyEnter}
+	default:
+		return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
+	}
+}
+
+func TestBlockTransactionNavigation(t *testing.T) {
+	txs := make([]string, 30)
+	for i := range txs {
+		txs[i] = fmt.Sprintf("0xtx%02d", i)
+	}
+	ctx := &context.ProgramContext{Theme: theme.DefaultTheme(), ScreenWidth: 160, ScreenHeight: 25} // page = 10
+	b := &etherscan.Block{Hash: "0xblockhash", Number: "100", Transactions: txs}
+
+	press := func(m Model, keys ...string) Model {
+		for _, k := range keys {
+			m, _ = m.Update(keyPress(k))
+		}
+		return m
+	}
+
+	t.Run("Cursor clamps at bounds", func(t *testing.T) {
+		m := press(New(ctx, b), "up")
+		if m.Selected() != 0 {
+			t.Errorf("expected cursor 0, got %d", m.Selected())
+		}
+		m = press(m, "G", "down")
+		if m.Selected() != 29 {
+			t.Errorf("expected cursor 29, got %d", m.Selected())
+		}
+		m = press(m, "g")
+		if m.Selected() != 0 {
+			t.Errorf("expected cursor 0 after home, got %d", m.Selected())
+		}
+	})
+
+	t.Run("j/k and paging", func(t *testing.T) {
+		m := press(New(ctx, b), "j", "j", "k")
+		if m.Selected() != 1 {
+			t.Errorf("expected cursor 1, got %d", m.Selected())
+		}
+		m = press(m, "pgdown")
+		if m.Selected() != 11 {
+			t.Errorf("expected cursor 11 after page down, got %d", m.Selected())
+		}
+	})
+
+	t.Run("Window scrolls with cursor", func(t *testing.T) {
+		m := press(New(ctx, b), "pgdown", "pgdown") // cursor 20, window 11..20
+		view := m.View()
+		if strings.Contains(view, "0xtx10") || !strings.Contains(view, "0xtx11") || !strings.Contains(view, "0xtx20") || strings.Contains(view, "0xtx21") {
+			t.Error("visible window should be transactions 11..20")
+		}
+		if !strings.Contains(view, "↑ 11 more") || !strings.Contains(view, "↓ 9 more") {
+			t.Error("view should show scroll indicators above and below")
+		}
+		if !strings.Contains(view, "› 20 0xtx20") {
+			t.Error("selected transaction should be marked")
+		}
+	})
+
+	t.Run("Enter emits SelectTxMsg", func(t *testing.T) {
+		m := press(New(ctx, b), "down", "down")
+		_, cmd := m.Update(keyPress("enter"))
+		if cmd == nil {
+			t.Fatal("expected a command on enter")
+		}
+		msg, ok := cmd().(SelectTxMsg)
+		if !ok || msg.Hash != "0xtx02" {
+			t.Errorf("expected SelectTxMsg for 0xtx02, got %#v", msg)
+		}
+	})
+
+	t.Run("Empty block ignores keys", func(t *testing.T) {
+		m := New(ctx, &etherscan.Block{Hash: "0x1"})
+		if _, cmd := m.Update(keyPress("enter")); cmd != nil {
+			t.Error("expected no command for empty block")
 		}
 	})
 }

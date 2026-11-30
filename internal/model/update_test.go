@@ -6,6 +6,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/block"
 )
 
 func TestUpdate_WindowSizeMsg(t *testing.T) {
@@ -73,5 +74,56 @@ func TestUpdate_ComponentDelegation(t *testing.T) {
 	m2, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("a")})
 	if m2.(Model).input.Value() != "a" {
 		t.Errorf("expected input value 'a', got %q", m2.(Model).input.Value())
+	}
+}
+
+func TestUpdate_BlockTransactionSelection(t *testing.T) {
+	client := etherscan.NewClient("test-key")
+	m := New(client)
+	m2, _ := m.Update(blockMsg{block: &etherscan.Block{Hash: "0xblock", Number: "1", Transactions: []string{"0xa", "0xb"}}})
+
+	// Keys that operate on a transaction must not panic on the block view.
+	for _, r := range "rnp" {
+		m2, _ = m2.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+	}
+	if m2.(Model).state != resultState {
+		t.Fatalf("expected to stay in resultState, got %v", m2.(Model).state)
+	}
+
+	m2, _ = m2.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m2, cmd := m2.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m2.(Model).state != resultState {
+		t.Fatalf("enter on block view should not return to input, got %v", m2.(Model).state)
+	}
+	if cmd == nil {
+		t.Fatal("expected a command from enter")
+	}
+
+	var selected *block.SelectTxMsg
+	switch msg := cmd().(type) {
+	case block.SelectTxMsg:
+		selected = &msg
+	case tea.BatchMsg:
+		for _, c := range msg {
+			if c == nil {
+				continue
+			}
+			if sel, ok := c().(block.SelectTxMsg); ok {
+				selected = &sel
+			}
+		}
+	}
+	if selected == nil || selected.Hash != "0xb" {
+		t.Fatalf("expected SelectTxMsg for 0xb, got %v", selected)
+	}
+
+	m3, _ := m2.Update(*selected)
+	if m3.(Model).state != loadingState {
+		t.Errorf("expected loadingState after selecting a transaction, got %v", m3.(Model).state)
+	}
+
+	m4, _ := m2.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	if m4.(Model).state != inputState {
+		t.Errorf("backspace on block view should return to input, got %v", m4.(Model).state)
 	}
 }

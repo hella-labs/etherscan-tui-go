@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
@@ -15,8 +16,40 @@ import (
 
 // Model represents the block details component state.
 type Model struct {
-	ctx   *context.ProgramContext
-	block *etherscan.Block
+	ctx    *context.ProgramContext
+	block  *etherscan.Block
+	keys   KeyMap
+	cursor int // index of the selected transaction
+	offset int // index of the first visible transaction
+}
+
+// KeyMap defines the key bindings for navigating the transaction list.
+type KeyMap struct {
+	Up     key.Binding
+	Down   key.Binding
+	PgUp   key.Binding
+	PgDown key.Binding
+	Home   key.Binding
+	End    key.Binding
+	Select key.Binding
+}
+
+// DefaultKeyMap returns the default transaction list key bindings.
+func DefaultKeyMap() KeyMap {
+	return KeyMap{
+		Up:     key.NewBinding(key.WithKeys("up", "k"), key.WithHelp("↑/k", "up")),
+		Down:   key.NewBinding(key.WithKeys("down", "j"), key.WithHelp("↓/j", "down")),
+		PgUp:   key.NewBinding(key.WithKeys("pgup"), key.WithHelp("pgup", "page up")),
+		PgDown: key.NewBinding(key.WithKeys("pgdown"), key.WithHelp("pgdn", "page down")),
+		Home:   key.NewBinding(key.WithKeys("home", "g"), key.WithHelp("g", "first")),
+		End:    key.NewBinding(key.WithKeys("end", "G"), key.WithHelp("G", "last")),
+		Select: key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "open tx")),
+	}
+}
+
+// SelectTxMsg is emitted when the user opens a transaction from the block's transaction list.
+type SelectTxMsg struct {
+	Hash etherscan.Hash
 }
 
 // New creates a new block component with the given context and block data.
@@ -24,11 +57,53 @@ func New(ctx *context.ProgramContext, block *etherscan.Block) Model {
 	return Model{
 		ctx:   ctx,
 		block: block,
+		keys:  DefaultKeyMap(),
 	}
 }
 
-// Update updates the block component state.
+// Selected returns the index of the currently selected transaction.
+func (m Model) Selected() int {
+	return m.cursor
+}
+
+// Update handles navigation of the transaction list and emits SelectTxMsg on selection.
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
+	keyMsg, ok := msg.(tea.KeyMsg)
+	if !ok || m.block == nil || len(m.block.Transactions) == 0 {
+		return m, nil
+	}
+
+	last := len(m.block.Transactions) - 1
+	page := m.listHeight()
+
+	switch {
+	case key.Matches(keyMsg, m.keys.Up):
+		m.cursor--
+	case key.Matches(keyMsg, m.keys.Down):
+		m.cursor++
+	case key.Matches(keyMsg, m.keys.PgUp):
+		m.cursor -= page
+	case key.Matches(keyMsg, m.keys.PgDown):
+		m.cursor += page
+	case key.Matches(keyMsg, m.keys.Home):
+		m.cursor = 0
+	case key.Matches(keyMsg, m.keys.End):
+		m.cursor = last
+	case key.Matches(keyMsg, m.keys.Select):
+		hash := etherscan.Hash(m.block.Transactions[m.cursor])
+		return m, func() tea.Msg { return SelectTxMsg{Hash: hash} }
+	default:
+		return m, nil
+	}
+
+	m.cursor = max(0, min(m.cursor, last))
+	// Keep the cursor inside the visible window.
+	if m.cursor < m.offset {
+		m.offset = m.cursor
+	}
+	if m.cursor >= m.offset+page {
+		m.offset = m.cursor - page + 1
+	}
 	return m, nil
 }
 
@@ -87,7 +162,8 @@ func (m Model) listHeight() int {
 	return max(defaultListHeight, m.ctx.ScreenHeight-reservedHeight)
 }
 
-// renderTransactions lists the transaction hashes contained in the block, truncated to the available height.
+// renderTransactions lists the transaction hashes contained in the block as a scrollable,
+// selectable list sized to the available height.
 func (m Model) renderTransactions(width int) string {
 	var b strings.Builder
 	txs := m.block.Transactions
@@ -101,17 +177,30 @@ func (m Model) renderTransactions(width int) string {
 		return b.String()
 	}
 
-	limit := min(len(txs), m.listHeight())
-	indexWidth := len(fmt.Sprintf("%d", len(txs)))
-	hashWidth := max(10, width-indexWidth-2)
+	// Clamp the window in case the terminal grew or shrank since the last Update.
+	page := m.listHeight()
+	offset := max(0, min(m.offset, len(txs)-page))
+	end := min(len(txs), offset+page)
 
-	for i, hash := range txs[:limit] {
-		index := m.ctx.Theme.DarkGray.Render(fmt.Sprintf("%*d", indexWidth, i))
-		b.WriteString(index + " " + m.ctx.Theme.Value.Render(truncate(hash, hashWidth)) + "\n")
+	if offset > 0 {
+		b.WriteString(m.ctx.Theme.LightGray.Render(fmt.Sprintf("↑ %d more", offset)) + "\n")
 	}
 
-	if remaining := len(txs) - limit; remaining > 0 {
-		b.WriteString(m.ctx.Theme.LightGray.Render(fmt.Sprintf("… and %d more", remaining)) + "\n")
+	indexWidth := len(fmt.Sprintf("%d", len(txs)))
+	hashWidth := max(10, width-indexWidth-4)
+
+	for i := offset; i < end; i++ {
+		index := fmt.Sprintf("%*d", indexWidth, i)
+		hash := truncate(txs[i], hashWidth)
+		if i == m.cursor {
+			b.WriteString(m.ctx.Theme.Active.Render("› "+index+" "+hash) + "\n")
+			continue
+		}
+		b.WriteString("  " + m.ctx.Theme.DarkGray.Render(index) + " " + m.ctx.Theme.Value.Render(hash) + "\n")
+	}
+
+	if remaining := len(txs) - end; remaining > 0 {
+		b.WriteString(m.ctx.Theme.LightGray.Render(fmt.Sprintf("↓ %d more", remaining)) + "\n")
 	}
 
 	return b.String()

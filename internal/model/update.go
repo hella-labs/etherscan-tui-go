@@ -65,6 +65,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.loader.SetText(hash)
 				return m, tea.Batch(detectAndFetchCmd(context.Background(), hash, m.client), m.loader.SetPercent(0), tickCmd())
 			}
+			if m.state == resultState && m.blockData != nil && msg.Type == tea.KeyEnter {
+				// Enter opens the selected transaction; handled by the block component below.
+				break
+			}
 			if m.state == resultState || m.state == errorState {
 				m.state = inputState
 				m.input.SetValue("")
@@ -81,18 +85,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return m, tea.Batch(fetchTransactionCmd(context.Background(), etherscan.Hash(latestHash), m.client), m.loader.SetPercent(0), tickCmd())
 				}
 			}
-			if (strings.Contains(string(msg.Runes), "R") || strings.Contains(string(msg.Runes), "r")) && m.state == resultState {
+			if (strings.Contains(string(msg.Runes), "R") || strings.Contains(string(msg.Runes), "r")) && m.state == resultState && m.tx != nil {
 				hash := m.tx.Hash
 				m.state = loadingState
 				m.loader.SetText(string(hash))
 				return m, tea.Batch(fetchTransactionCmd(context.Background(), hash, m.client), m.loader.SetPercent(0), tickCmd())
 			}
-			if (strings.Contains(string(msg.Runes), "N") || strings.Contains(string(msg.Runes), "n")) && m.state == resultState {
+			if (strings.Contains(string(msg.Runes), "N") || strings.Contains(string(msg.Runes), "n")) && m.state == resultState && m.tx != nil {
 				m.state = loadingState
 				m.loader.SetText("next transaction")
 				return m, tea.Batch(fetchNextTransactionCmd(context.Background(), m.tx, m.client), m.loader.SetPercent(0), tickCmd())
 			}
-			if (strings.Contains(string(msg.Runes), "P") || strings.Contains(string(msg.Runes), "p")) && m.state == resultState {
+			if (strings.Contains(string(msg.Runes), "P") || strings.Contains(string(msg.Runes), "p")) && m.state == resultState && m.tx != nil {
 				m.state = loadingState
 				m.loader.SetText("previous transaction")
 				return m, tea.Batch(fetchPreviousTransactionCmd(context.Background(), m.tx, m.client), m.loader.SetPercent(0), tickCmd())
@@ -110,8 +114,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.tx = nil // Reset transaction data
 		m.state = resultState
 		m.block = block.New(m.ctx, m.blockData)
-		m.footer.SetHelp("(backspace/enter/esc) search again • (ctrl+c) quit")
+		m.footer.SetHelp(blockHelp)
 		return m, m.loader.SetPercent(1.0)
+	case block.SelectTxMsg:
+		m.state = loadingState
+		m.loader.SetText(string(msg.Hash))
+		return m, tea.Batch(fetchTransactionCmd(context.Background(), msg.Hash, m.client), m.loader.SetPercent(0), tickCmd())
 	case latestBlockMsg:
 		m.header.SetLatestBlock(msg.blockNumber, msg.lastTxHash)
 		return m, nil
@@ -143,8 +151,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.transaction, cmd = m.transaction.Update(msg)
 	cmds = append(cmds, cmd)
 
-	m.block, cmd = m.block.Update(msg)
-	cmds = append(cmds, cmd)
+	// Only the visible block view receives key presses, so typing in the input does not move its cursor.
+	if m.state == resultState && m.blockData != nil {
+		m.block, cmd = m.block.Update(msg)
+		cmds = append(cmds, cmd)
+	}
 
 	m.footer, cmd = m.footer.Update(msg)
 	cmds = append(cmds, cmd)
@@ -154,6 +165,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	return m, tea.Batch(cmds...)
 }
+
+// blockHelp is the footer help shown on the block view.
+const blockHelp = "(↑/↓ j/k) select tx • (enter) open tx • (backspace/esc) search again • (ctrl+c) quit"
 
 type tickMsg time.Time
 
