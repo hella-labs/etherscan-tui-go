@@ -1,8 +1,11 @@
 package block
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/lipgloss"
 
 	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
 	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
@@ -147,6 +150,64 @@ func TestBlock(t *testing.T) {
 		view := m.View()
 		if !strings.Contains(view, "Hello") || !strings.Contains(view, "0x48656c6c6f") {
 			t.Error("view should contain decoded extra data and raw hex")
+		}
+	})
+}
+
+func TestBlockTransactionsColumn(t *testing.T) {
+	txs := make([]string, 30)
+	for i := range txs {
+		txs[i] = fmt.Sprintf("0xtx%02d", i)
+	}
+	b := &etherscan.Block{Hash: "0xblockhash", Number: "100", Transactions: txs}
+
+	t.Run("Horizontal 50/50", func(t *testing.T) {
+		ctx := &context.ProgramContext{Theme: theme.DefaultTheme(), ScreenWidth: 160, ScreenHeight: 40}
+		view := New(ctx, b).View()
+		if !strings.Contains(view, "Transactions (30)") {
+			t.Error("view should contain transactions title with count")
+		}
+		lines := strings.Split(view, "\n")
+		var detailsLine, txLine string
+		for _, l := range lines {
+			if strings.Contains(l, "Block Details") {
+				detailsLine = l
+			}
+			if strings.Contains(l, "0xtx00") {
+				txLine = l
+			}
+		}
+		if !strings.Contains(detailsLine, "Transactions (30)") {
+			t.Error("transactions column should be beside block details")
+		}
+		if txLine == "" {
+			t.Fatal("first transaction hash should be listed")
+		}
+		col := strings.Index(detailsLine, "Transactions (30)")
+		if got := lipgloss.Width(detailsLine[:col]); got != 80 {
+			t.Errorf("right column should start at 50%% width (80), got %d", got)
+		}
+		if !strings.Contains(view, "0xtx24") || strings.Contains(view, "0xtx25") {
+			t.Error("list should be truncated to the available height")
+		}
+		if !strings.Contains(view, "… and 5 more") {
+			t.Error("view should show remaining transaction count")
+		}
+	})
+
+	t.Run("Vertical on narrow screens", func(t *testing.T) {
+		ctx := &context.ProgramContext{Theme: theme.DefaultTheme(), ScreenWidth: 100}
+		view := New(ctx, b).View()
+		if strings.Index(view, "Transactions (30)") < strings.Index(view, "Extra Data") {
+			t.Error("transactions should be stacked below details on narrow screens")
+		}
+	})
+
+	t.Run("Empty", func(t *testing.T) {
+		ctx := &context.ProgramContext{Theme: theme.DefaultTheme(), ScreenWidth: 160}
+		view := New(ctx, &etherscan.Block{Hash: "0x1"}).View()
+		if !strings.Contains(view, "No transactions in this block") {
+			t.Error("view should show empty state")
 		}
 	})
 }

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
 	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
@@ -36,21 +37,93 @@ func (m *Model) UpdateProgramContext(ctx *context.ProgramContext) {
 	m.ctx = ctx
 }
 
-// View renders the block details as a string.
+const (
+	// minHorizontalWidth is the screen width below which columns stack vertically.
+	minHorizontalWidth = 120
+	// fallbackWidth is used before the terminal size is known.
+	fallbackWidth = 80
+	// columnGap is the spacing between the two columns.
+	columnGap = 2
+	// reservedHeight is the vertical space reserved for header, footer and titles.
+	reservedHeight = 15
+	// defaultListHeight is the number of transactions shown when the height is unknown or small.
+	defaultListHeight = 10
+)
+
+// View renders the block details and its transactions as a 50/50 two-column layout.
 func (m Model) View() string {
 	if m.block == nil {
 		return ""
 	}
 
 	width := m.calculateWidth()
-	return m.renderDetails(width)
+	if width < minHorizontalWidth {
+		return lipgloss.JoinVertical(lipgloss.Left,
+			m.renderDetails(width),
+			m.renderTransactions(width),
+		)
+	}
+
+	leftWidth := width / 2
+	rightWidth := width - leftWidth - columnGap
+
+	leftStyle := lipgloss.NewStyle().Width(leftWidth).PaddingRight(columnGap)
+	rightStyle := lipgloss.NewStyle().Width(rightWidth)
+
+	return lipgloss.JoinHorizontal(lipgloss.Top,
+		leftStyle.Render(m.renderDetails(leftWidth-columnGap)),
+		rightStyle.Render(m.renderTransactions(rightWidth)),
+	)
 }
 
 func (m Model) calculateWidth() int {
 	if m.ctx.ScreenWidth == 0 {
-		return 80 // fallback
+		return fallbackWidth
 	}
 	return m.ctx.ScreenWidth
+}
+
+func (m Model) listHeight() int {
+	return max(defaultListHeight, m.ctx.ScreenHeight-reservedHeight)
+}
+
+// renderTransactions lists the transaction hashes contained in the block, truncated to the available height.
+func (m Model) renderTransactions(width int) string {
+	var b strings.Builder
+	txs := m.block.Transactions
+	b.WriteString(m.ctx.Theme.Title.Render(fmt.Sprintf("Transactions (%d)", len(txs))) + "\n")
+
+	sepWidth := max(20, width-2)
+	b.WriteString(m.ctx.Theme.Purple.Render(strings.Repeat("─", sepWidth)) + "\n\n")
+
+	if len(txs) == 0 {
+		b.WriteString(m.ctx.Theme.DarkGray.Render("No transactions in this block") + "\n")
+		return b.String()
+	}
+
+	limit := min(len(txs), m.listHeight())
+	indexWidth := len(fmt.Sprintf("%d", len(txs)))
+	hashWidth := max(10, width-indexWidth-2)
+
+	for i, hash := range txs[:limit] {
+		index := m.ctx.Theme.DarkGray.Render(fmt.Sprintf("%*d", indexWidth, i))
+		b.WriteString(index + " " + m.ctx.Theme.Value.Render(truncate(hash, hashWidth)) + "\n")
+	}
+
+	if remaining := len(txs) - limit; remaining > 0 {
+		b.WriteString(m.ctx.Theme.LightGray.Render(fmt.Sprintf("… and %d more", remaining)) + "\n")
+	}
+
+	return b.String()
+}
+
+// truncate shortens s to at most width runes, replacing the tail with an ellipsis.
+func truncate(s string, width int) string {
+	r := []rune(s)
+	if len(r) <= width {
+		return s
+	}
+	return string(r[:width-1]) + "…"
 }
 
 func (m Model) renderDetails(width int) string {
