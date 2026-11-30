@@ -1,4 +1,4 @@
-module awesomeProject
+module github.com/hella-labs/etherscan-tui-go
 
 go 1.26.11
 

@@ -2,11 +2,12 @@
 package loader
 
 import (
-	"awesomeProject/internal/tui/context"
 	"fmt"
 
 	"github.com/charmbracelet/bubbles/progress"
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
 )
 
 // Model represents the loader component state.

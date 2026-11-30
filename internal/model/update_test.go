@@ -1,10 +1,11 @@
 package model
 
 import (
-	"awesomeProject/internal/etherscan"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
 )
 
 func TestUpdate_WindowSizeMsg(t *testing.T) {

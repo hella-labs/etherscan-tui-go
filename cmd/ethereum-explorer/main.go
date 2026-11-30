@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"os"
 
-	"awesomeProject/internal/config"
-	"awesomeProject/internal/etherscan"
-	"awesomeProject/internal/model"
-
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/config"
+	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
+	"github.com/hella-labs/etherscan-tui-go/internal/model"
 )
 
 func main() {

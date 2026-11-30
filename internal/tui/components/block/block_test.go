@@ -1,11 +1,12 @@
 package block
 
 import (
-	"awesomeProject/internal/etherscan"
-	"awesomeProject/internal/tui/context"
-	"awesomeProject/internal/tui/theme"
 	"strings"
 	"testing"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/theme"
 )
 
 func TestBlock(t *testing.T) {

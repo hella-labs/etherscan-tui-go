@@ -2,10 +2,11 @@
 package errorview
 
 import (
-	"awesomeProject/internal/tui/context"
 	"fmt"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
 )
 
 // Model represents the error view component state.

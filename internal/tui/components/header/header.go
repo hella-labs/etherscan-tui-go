@@ -3,13 +3,14 @@
 package header
 
 import (
-	"awesomeProject/internal/etherscan"
-	"awesomeProject/internal/tui/context"
 	"fmt"
 
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
 )
 
 // Model represents the header component state.

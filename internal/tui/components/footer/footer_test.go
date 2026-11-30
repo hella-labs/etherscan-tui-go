@@ -1,10 +1,11 @@
 package footer
 
 import (
-	"awesomeProject/internal/tui/context"
-	"awesomeProject/internal/tui/theme"
 	"strings"
 	"testing"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/theme"
 )
 
 func TestFooter(t *testing.T) {

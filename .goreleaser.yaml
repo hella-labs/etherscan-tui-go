@@ -16,7 +16,9 @@ before:
     - go generate ./...
 
 builds:
-  - main: ./...
+  - id: ethereum-explorer
+    main: ./cmd/ethereum-explorer
+    binary: ethereum-explorer
     env:
       - CGO_ENABLED=0
     goos:

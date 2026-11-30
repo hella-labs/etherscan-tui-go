@@ -1,14 +1,15 @@
 package model
 
 import (
-	"awesomeProject/internal/etherscan"
-	"awesomeProject/internal/tui/components/block"
-	"awesomeProject/internal/tui/components/transaction"
 	"context"
 	"strings"
 	"time"
 
 	"github.com/charmbracelet/bubbletea"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/block"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/transaction"
 )
 
 // Update handles incoming bubbletea messages.

@@ -1,11 +1,12 @@
 package model
 
 import (
-	"awesomeProject/internal/etherscan"
-	"awesomeProject/internal/tui/components/transaction"
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/transaction"
 )
 
 func TestView_States(t *testing.T) {

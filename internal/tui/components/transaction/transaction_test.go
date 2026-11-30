@@ -1,13 +1,14 @@
 package transaction
 
 import (
-	"awesomeProject/internal/etherscan"
-	"awesomeProject/internal/tui/context"
-	"awesomeProject/internal/tui/theme"
 	"strings"
 	"testing"
 
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/theme"
 )
 
 func TestFormatGasFees(t *testing.T) {

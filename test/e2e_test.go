@@ -1,8 +1,6 @@
 package test
 
 import (
-	"awesomeProject/internal/etherscan"
-	"awesomeProject/internal/model"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +13,9 @@ import (
 
 	"github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/exp/teatest"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
+	"github.com/hella-labs/etherscan-tui-go/internal/model"
 )
 
 type mockClient struct {

@@ -129,21 +129,28 @@ go test ./internal/etherscan/...
 - `.env`: Local environment variables (ignored by git).
 - `main.go`: Deprecated entry point.
 
+## Install
+
+```bash
+go install github.com/hella-labs/etherscan-tui-go/cmd/ethereum-explorer@latest
+```
+
+Prebuilt binaries are attached to each [GitHub Release](https://github.com/hella-labs/etherscan-tui-go/releases).
+
 ## Release
 
-Ensure `GITHUB_TOKEN=` is set in your `.zshrc`
+Releases are cut by the manually triggered **Release** workflow (`.github/workflows/release.yml`):
 
-Release a new version
+1. Go to **Actions → Release → Run workflow**.
+2. Choose a `bump` (`patch`, `minor`, `major`) or enter an explicit `version` (e.g. `v1.2.3`).
+
+The workflow builds and tests, runs `goreleaser release --snapshot --clean` as a dry run, pushes the new tag,
+publishes the GitHub Release with GoReleaser, and indexes the module on `proxy.golang.org` / `pkg.go.dev`.
+
+Local dry run:
 
 ```bash
 goreleaser release --snapshot --clean
-```
-
-Tag on git
-
-```bash
-git tag -a v0.0.1 -m "Initial Alpha release"
-git push origin v0.0.1
 ```
 
 ## Maintained by:

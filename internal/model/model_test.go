@@ -1,12 +1,13 @@
 package model
 
 import (
-	"awesomeProject/internal/etherscan"
 	"fmt"
 	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
 )
 
 func TestNew(t *testing.T) {

@@ -2,7 +2,7 @@
 package context
 
 import (
-	"awesomeProject/internal/tui/theme"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/theme"
 )
 
 // ProgramContext holds global state such as screen dimensions and the current theme.

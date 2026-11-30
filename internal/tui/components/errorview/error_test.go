@@ -1,11 +1,12 @@
 package errorview
 
 import (
-	"awesomeProject/internal/tui/context"
-	"awesomeProject/internal/tui/theme"
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/theme"
 )
 
 func TestErrorView(t *testing.T) {

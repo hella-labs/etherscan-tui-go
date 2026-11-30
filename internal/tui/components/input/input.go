@@ -2,10 +2,10 @@
 package input
 
 import (
-	"awesomeProject/internal/tui/context"
-
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
 )
 
 // Model represents the input component state.

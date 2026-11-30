@@ -2,8 +2,6 @@
 package transaction
 
 import (
-	"awesomeProject/internal/etherscan"
-	"awesomeProject/internal/tui/context"
 	"cmp"
 	"fmt"
 	"strings"
@@ -12,6 +10,9 @@ import (
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
 )
 
 // Model represents the transaction details component state.

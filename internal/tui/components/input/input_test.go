@@ -1,12 +1,13 @@
 package input
 
 import (
-	"awesomeProject/internal/tui/context"
-	"awesomeProject/internal/tui/theme"
 	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/theme"
 )
 
 func TestInput(t *testing.T) {

@@ -2,21 +2,22 @@
 package model
 
 import (
-	"awesomeProject/internal/etherscan"
-	"awesomeProject/internal/tui/components/block"
-	"awesomeProject/internal/tui/components/errorview"
-	"awesomeProject/internal/tui/components/footer"
-	"awesomeProject/internal/tui/components/header"
-	"awesomeProject/internal/tui/components/input"
-	"awesomeProject/internal/tui/components/loader"
-	"awesomeProject/internal/tui/components/transaction"
-	"awesomeProject/internal/tui/context"
-	"awesomeProject/internal/tui/theme"
 	goctx "context"
 	"strconv"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/block"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/errorview"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/footer"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/header"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/input"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/loader"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/transaction"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/theme"
 )
 
 type sessionState int

@@ -2,13 +2,14 @@
 package block
 
 import (
-	"awesomeProject/internal/etherscan"
-	"awesomeProject/internal/tui/context"
 	"fmt"
 	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
 )
 
 // Model represents the block details component state.

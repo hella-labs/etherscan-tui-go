@@ -2,10 +2,11 @@
 package footer
 
 import (
-	"awesomeProject/internal/tui/context"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
 )
 
 // Model represents the footer component state.
