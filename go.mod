@@ -8,7 +8,7 @@ require (
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/charmbracelet/x/exp/teatest v0.0.0-20261129182253-74a711b537c8
 	github.com/joho/godotenv v1.5.1
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 )
 
 require (
