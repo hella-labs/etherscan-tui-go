@@ -136,7 +136,6 @@ go test ./internal/etherscan/...
     - `theme/`: Centralized styles and adaptive color definitions using Lipgloss.
 - `internal/config/`: Configuration and environment variable management.
 - `.env`: Local environment variables (ignored by git).
-- `main.go`: Deprecated entry point.
 
 ## Install
 

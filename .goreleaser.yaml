@@ -17,7 +17,7 @@ before:
 
 builds:
   - id: ethereum-explorer
-    main: ./cmd/ethereum-explorer
+    main: ./cmd/ethereum-explorer/main.go
     binary: ethereum-explorer
     env:
       - CGO_ENABLED=0
