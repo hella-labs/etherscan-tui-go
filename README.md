@@ -1,8 +1,16 @@
 <p align="center">
-  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
-  <a href="https://github.com"><img src="https://github.com" alt="Go Build and Test"></a>
-  <a href="https://pkg.go.dev/github.com/hella-labs/etherscan-tui-go"><img src="https://pkg.go.dev/badge/github.com/hella-labs/etherscan-tui-go.svg" alt="Go Reference"></a>
-  <a href="https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml"><img src="https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml/badge.svg" alt="Release"></a>
+  <a href="https://opensource.org/licenses/MIT">
+    <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT">
+  </a>
+  <a href="https://github.com/hella-labs/etherscan-tui-go/actions/workflows/go.yml">
+    <img src="https://github.com/hella-labs/etherscan-tui-go/actions/workflows/go.yml/badge.svg" alt="Go Build and Test">
+  </a>
+  <a href="https://pkg.go.dev/github.com/hella-labs/etherscan-tui-go">
+    <img src="https://pkg.go.dev/badge/github.com/hella-labs/etherscan-tui-go.svg" alt="Go Reference">
+  </a>
+  <a href="https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml">
+    <img src="https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml/badge.svg" alt="Release">
+  </a>
 </p>
 
 
