@@ -1,22 +1,19 @@
-<div style="text-align: center;" align="center"> 
+<p align="center">
+  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+  <a href="https://github.com"><img src="https://github.com" alt="Go Build and Test"></a>
+  <a href="https://pkg.go.dev/github.com/hella-labs/etherscan-tui-go"><img src="https://pkg.go.dev/badge/github.com/hella-labs/etherscan-tui-go.svg" alt="Go Reference"></a>
+  <a href="https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml"><img src="https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml/badge.svg" alt="Release"></a>
+</p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
-<a href="https://github.com/anataliocs/etherscan-tui-go/actions/workflows/go.yml">
-    <img alt="Build+Test Status" src="https://github.com/anataliocs/etherscan-tui-go/actions/workflows/go.yml/badge.svg">
-</a>
-
-[![Go Reference](https://pkg.go.dev/badge/github.com/hella-labs/etherscan-tui-go.svg)](https://pkg.go.dev/github.com/hella-labs/etherscan-tui-go)
-
-[![Release](https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml/badge.svg)](https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml)
-
-</div>
 
 # Ethereum Transaction Explorer
 
 A terminal(TUI) Ethereum transaction explorer built with Go and
 the [Bubble Tea](https://github.com/charmbracelet/bubbletea) TUI framework part of https://charm.land/. Fetch, display and explore details for any Ethereum transaction hash 
 using the Etherscan API V2 all in your terminal.
+
+<img width="1423" height="775" alt="etherscan-tui-go" src="https://github.com/user-attachments/assets/63ac1639-541f-486a-a623-54a33d326c73" />
+
 
 Built with `bubbletea`, `bubbles`, and `lipgloss`.
 
