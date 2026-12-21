@@ -39,7 +39,7 @@ jobs:
           cache: true
 
       - name: Build
-        run: go build -v ./cmd/ethereum-explorer/main.go
+        run: go build -v ./...
 
       - name: Test
         run: go test -v ./...
