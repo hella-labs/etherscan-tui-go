@@ -9,7 +9,8 @@ vulncheck: ## Run vulnerability check
 	govulncheck ./...
 
 test: ## Run unit tests
-	go test ./... -v
+	go test ./... -v -coverprofile=coverage.out -covermode=atomic
+	go tool cover -func=coverage.out
 
 test-e2e: ## Run E2E tests
 	go test ./test/... -v
