@@ -11,13 +11,15 @@
   <a href="https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml">
     <img src="https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml/badge.svg" alt="Release">
   </a>
-  <a href="https://github.com/codespaces/new?repo=hella-labs/etherscan-tui-go">
-    <img src="https://github.com/codespaces/badge.svg" alt="Open in GitHub Codespaces">
-  </a>
 </p>
 
 
 # Ethereum Transaction Explorer
+<p align="center">
+  <a href="https://github.com/codespaces/new?repo=hella-labs/etherscan-tui-go">
+    <img src="https://github.com/codespaces/badge.svg" alt="Open in GitHub Codespaces">
+  </a>
+</p>
 
 A terminal(TUI) Ethereum transaction explorer built with Go and
 the [Bubble Tea](https://github.com/charmbracelet/bubbletea) TUI framework part of https://charm.land/. Fetch, display and explore details for any Ethereum transaction hash 
