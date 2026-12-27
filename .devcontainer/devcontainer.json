@@ -1,0 +1,10 @@
+{
+  "name": "etherscan-tui-go",
+  "image": "mcr.microsoft.com/devcontainers/go:1-1.27-bookworm",
+  "customizations": {
+    "vscode": {
+      "extensions": ["golang.go"]
+    }
+  },
+  "postCreateCommand": "go mod download"
+}
