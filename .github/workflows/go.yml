@@ -39,7 +39,15 @@ jobs:
         govulncheck ./...
 
     - name: Test
-      run: go test -v ./...
+      run: make test
+
+    - name: Upload coverage report
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: go-test-coverage
+        path: coverage.out
+        if-no-files-found: error
+        retention-days: 30
 
     - name: E2E Test
       run: go test ./test/... -v
