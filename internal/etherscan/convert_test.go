@@ -96,6 +96,35 @@ func TestCalculateBurntFees(t *testing.T) {
 	}
 }
 
+func TestWeiConversionsAndSlotEpoch(t *testing.T) {
+	tests := []struct {
+		wei  string
+		eth  string
+		gwei string
+	}{
+		{"1000000000000000000", "1", "1000000000"},
+		{"", "0", "0"},
+		{"invalid", "0", "0"},
+	}
+	for _, tt := range tests {
+		wei := stringToBigInt(tt.wei)
+		if got := weiToEth(wei).Text('f', -1); got != tt.eth {
+			t.Errorf("weiToEth(%q) = %q, want %q", tt.wei, got, tt.eth)
+		}
+		if got := weiToGwei(wei).Text('f', -1); got != tt.gwei {
+			t.Errorf("weiToGwei(%q) = %q, want %q", tt.wei, got, tt.gwei)
+		}
+	}
+
+	slot, epoch := calculateSlotEpoch(1606824023 + 256*12)
+	if slot != "256" || epoch != "8" {
+		t.Errorf("calculateSlotEpoch() = %q, %q", slot, epoch)
+	}
+	if slot, epoch := calculateSlotEpoch(1); slot != "N/A" || epoch != "N/A" {
+		t.Errorf("calculateSlotEpoch(pre-genesis) = %q, %q", slot, epoch)
+	}
+}
+
 func TestCalculateSavings(t *testing.T) {
 	tests := []struct {
 		gasUsed        string

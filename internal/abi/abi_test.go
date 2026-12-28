@@ -153,6 +153,38 @@ func TestDecodeErrors(t *testing.T) {
 	}
 }
 
+func TestParseTypeMatrix(t *testing.T) {
+	valid := []string{
+		"address", "bool", "string", "bytes", "bytes10", "function",
+		"uint", "uint8", "int16", "address[]", "uint256[2]",
+		"tuple", "tuple[]", "tuple[3]",
+	}
+	for _, typeName := range valid {
+		t.Run(typeName, func(t *testing.T) {
+			typ, err := parseType(typeName, nil)
+			if err != nil {
+				t.Fatalf("parseType(%q): %v", typeName, err)
+			}
+			if typ.display == "" && typ.kind != kindUint && typ.kind != kindInt {
+				t.Fatalf("parseType(%q) returned no display name", typeName)
+			}
+			_ = typ.canonical()
+			_ = typ.isDynamic()
+			_ = typ.headSize()
+		})
+	}
+
+	invalid := []string{
+		"mystery", "bytes33", "bytesx", "uint7", "uint257",
+		"int256x", "address[-1]", "address[x]",
+	}
+	for _, typeName := range invalid {
+		if _, err := parseType(typeName, nil); err == nil {
+			t.Errorf("parseType(%q) should fail", typeName)
+		}
+	}
+}
+
 func TestSplit(t *testing.T) {
 	raw, err := Split("0xa9059cbb" + word("1") + "abcd")
 	if err != nil {

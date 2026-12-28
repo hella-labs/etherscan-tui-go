@@ -122,6 +122,98 @@ func TestFetchTransaction_MockAPI(t *testing.T) {
 	}
 }
 
+func TestFetchLatestBlockNumberAndIsContract(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Query().Get("action") {
+		case "eth_blockNumber":
+			w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":"0x2a"}`))
+		case "eth_getCode":
+			address := r.URL.Query().Get("address")
+			if address == "0xeoa" {
+				w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":"0x"}`))
+			} else {
+				w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":"0x60006000"}`))
+			}
+		default:
+			w.Write([]byte(`{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"not found"}}`))
+		}
+	}))
+	defer server.Close()
+
+	client := NewClient("test")
+	client.baseURL = server.URL
+
+	if got, err := client.FetchLatestBlockNumber(t.Context()); err != nil || got != "0x2a" {
+		t.Fatalf("FetchLatestBlockNumber() = %q, %v", got, err)
+	}
+	if got, err := client.IsContract(t.Context(), "0xcontract"); err != nil || !got {
+		t.Fatalf("IsContract(contract) = %v, %v", got, err)
+	}
+	if got, err := client.IsContract(t.Context(), "0xeoa"); err != nil || got {
+		t.Fatalf("IsContract(eoa) = %v, %v", got, err)
+	}
+
+	noKey := NewClient("")
+	if _, err := noKey.IsContract(t.Context(), "0xcontract"); err == nil {
+		t.Error("IsContract should reject a missing API key")
+	}
+	if _, err := noKey.FetchLatestBlockNumber(t.Context()); err == nil {
+		t.Error("FetchLatestBlockNumber should reject a missing API key")
+	}
+	if _, err := noKey.FetchBlockReward(t.Context(), "0x1"); err == nil {
+		t.Error("FetchBlockReward should reject a missing API key")
+	}
+}
+
+func TestFetchNextAndPreviousTransactionHash(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		action := r.URL.Query().Get("action")
+		tag := r.URL.Query().Get("tag")
+		switch {
+		case action == "eth_getBlockByNumber" && tag == "0xa":
+			w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"timestamp":"0x65d507c0","transactions":["0x1","0x2","0x3"]}}`))
+		case action == "eth_getBlockByNumber" && tag == "0xb":
+			w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"timestamp":"0x65d507c0","transactions":["0x4","0x5"]}}`))
+		case action == "eth_getBlockByNumber" && tag == "0x9":
+			w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"timestamp":"0x65d507c0","transactions":["0xff"]}}`))
+		case action == "getblockreward":
+			w.Write([]byte(`{"status":"1","message":"OK","result":{"blockReward":"0x0"}}`))
+		default:
+			w.Write([]byte(`{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"not found"}}`))
+		}
+	}))
+	defer server.Close()
+
+	client := NewClient("test")
+	client.baseURL = server.URL
+
+	middle := &Transaction{Hash: "0x2", BlockNumber: "10"}
+	if got, err := client.FetchNextTransactionHash(t.Context(), middle); err != nil || got != "0x3" {
+		t.Fatalf("next in block = %q, %v", got, err)
+	}
+	if got, err := client.FetchPreviousTransactionHash(t.Context(), middle); err != nil || got != "0x1" {
+		t.Fatalf("previous in block = %q, %v", got, err)
+	}
+
+	last := &Transaction{Hash: "0x3", BlockNumber: "10"}
+	if got, err := client.FetchNextTransactionHash(t.Context(), last); err != nil || got != "0x4" {
+		t.Fatalf("next across blocks = %q, %v", got, err)
+	}
+	first := &Transaction{Hash: "0x1", BlockNumber: "10"}
+	if got, err := client.FetchPreviousTransactionHash(t.Context(), first); err != nil || got != "0xff" {
+		t.Fatalf("previous across blocks = %q, %v", got, err)
+	}
+
+	if _, err := client.FetchNextTransactionHash(t.Context(), nil); err == nil {
+		t.Error("expected nil transaction error")
+	}
+	if _, err := client.FetchPreviousTransactionHash(t.Context(), &Transaction{}); err == nil {
+		t.Error("expected missing block number error")
+	}
+}
+
 func TestClient_ChainID(t *testing.T) {
 	client := NewClient("test")
 	if client.ChainID() != 1 {

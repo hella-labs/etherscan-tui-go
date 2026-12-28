@@ -85,6 +85,8 @@ func TestFormatTransactionFee(t *testing.T) {
 		{"0x5208", "0x3b9aca00", "0.000021 ETH"}, // 21000 * 1 Gwei
 		{"", "0x1", ""},
 		{"0x1", "", ""},
+		{"invalid", "0x1", ""},
+		{"0x1", "invalid", ""},
 	}
 
 	for _, tt := range tests {
