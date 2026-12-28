@@ -11,6 +11,9 @@
   <a href="https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml">
     <img src="https://github.com/hella-labs/etherscan-tui-go/actions/workflows/release.yml/badge.svg" alt="Release">
   </a>
+  <a href="https://codecov.io/github/hella-labs/etherscan-tui-go" > 
+   <img src="https://codecov.io/github/hella-labs/etherscan-tui-go/graph/badge.svg?token=FCUIAYMSAY"/> 
+  </a>
 </p>
 
 
