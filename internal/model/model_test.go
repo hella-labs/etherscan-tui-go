@@ -1,6 +1,7 @@
 package model
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -8,6 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/hella-labs/etherscan-tui-go/internal/etherscan"
+	"github.com/hella-labs/etherscan-tui-go/internal/tui/components/transaction"
 )
 
 func TestNew(t *testing.T) {
@@ -265,6 +267,48 @@ func TestLoadingViewNoFooter(t *testing.T) {
 	initialHelp := "(tab) switch network • (l) latest hash • (enter) search • (ctrl+c) quit"
 	if strings.Contains(view, initialHelp) {
 		t.Errorf("expected loading view NOT to contain footer help text")
+	}
+}
+
+func TestModelCommandsWithCanceledContext(t *testing.T) {
+	client := etherscan.NewClient("test-key")
+	m := New(client)
+	if cmd := m.Init(); cmd == nil {
+		t.Fatal("Init() should return a command")
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	if msg := detectAndFetchCmd(ctx, "123", client)(); msg == nil {
+		t.Error("detectAndFetchCmd should return an error message")
+	}
+	if msg := detectAndFetchCmd(ctx, "0xabc", client)(); msg == nil {
+		t.Error("detectAndFetchCmd should return an error message")
+	}
+	if msg := fetchTransactionCmd(ctx, "0xabc", client)(); msg == nil {
+		t.Error("fetchTransactionCmd should return an error message")
+	}
+	tx := &etherscan.Transaction{Hash: "0xabc", BlockNumber: "10"}
+	if msg := fetchNextTransactionCmd(ctx, tx, client)(); msg == nil {
+		t.Error("fetchNextTransactionCmd should return an error message")
+	}
+	if msg := fetchPreviousTransactionCmd(ctx, tx, client)(); msg == nil {
+		t.Error("fetchPreviousTransactionCmd should return an error message")
+	}
+	if msg := fetchLatestBlockCmd(ctx, client)(); msg == nil {
+		t.Error("fetchLatestBlockCmd should return an error message")
+	}
+	if msg := decodeInputCmd(ctx, client, transaction.DecodeRequestMsg{
+		Hash: "0xabc", To: "0xtoken", Input: "0x",
+	})(); msg == nil {
+		t.Error("decodeInputCmd should return a decoded message")
+	}
+	if _, err := decodeInput(ctx, client, "0xtoken", "0x"); err == nil {
+		t.Error("decodeInput should return the canceled-context error")
+	}
+	if msg := tickCmd()(); msg == nil {
+		t.Error("tickCmd should return tickMsg")
 	}
 }
 

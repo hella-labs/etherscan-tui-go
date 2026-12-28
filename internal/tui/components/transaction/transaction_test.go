@@ -180,6 +180,21 @@ func TestRenderGasUsage(t *testing.T) {
 	}
 }
 
+func TestRenderTimestamp(t *testing.T) {
+	ctx := &context.ProgramContext{Theme: theme.DefaultTheme()}
+	m := New(ctx, nil)
+	style := lipgloss.NewStyle()
+
+	valid := m.renderTimestamp("2024-02-20T20:12:48Z", style)
+	if !strings.Contains(valid, "2024-02-20T20:12:48Z") {
+		t.Errorf("valid timestamp should be rendered: %q", valid)
+	}
+	invalid := m.renderTimestamp("not-a-timestamp", style)
+	if invalid != "not-a-timestamp" {
+		t.Errorf("invalid timestamp = %q, want unchanged value", invalid)
+	}
+}
+
 func TestRenderBlockNumber(t *testing.T) {
 	ctx := &context.ProgramContext{Theme: theme.DefaultTheme()}
 	m := New(ctx, nil)
@@ -244,6 +259,21 @@ func TestRenderTransactionSmallScreen(t *testing.T) {
 		if !strings.Contains(result, sub) {
 			t.Errorf("rendered output missing expected substring in small screen: %q", sub)
 		}
+	}
+}
+
+func TestUpdateProgramContext(t *testing.T) {
+	ctx := &context.ProgramContext{Theme: theme.DefaultTheme(), ScreenWidth: 100}
+	tx := &etherscan.Transaction{Input: "0x6080604052"}
+	m := New(ctx, tx)
+
+	next := &context.ProgramContext{Theme: theme.DefaultTheme(), ScreenWidth: 40}
+	m.UpdateProgramContext(next)
+	if m.ctx != next {
+		t.Fatal("UpdateProgramContext did not update context")
+	}
+	if !strings.Contains(m.View(), "Transaction Details") {
+		t.Error("transaction view should render after a context update")
 	}
 }
 

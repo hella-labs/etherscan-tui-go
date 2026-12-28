@@ -2,6 +2,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -12,16 +13,22 @@ import (
 	"github.com/hella-labs/etherscan-tui-go/internal/model"
 )
 
-func main() {
+func configuredAPIKey() (string, error) {
 	config.LoadEnv()
-
 	apiKey := config.APIKey()
 	if apiKey == "" {
+		return "", errors.New("ETHERSCAN_API_KEY environment variable is not set")
+	}
+	return apiKey, nil
+}
+
+func main() {
+	apiKey, err := configuredAPIKey()
+	if err != nil {
 		fmt.Println("Error: ETHERSCAN_API_KEY environment variable is not set.")
 		fmt.Println("Please create a .env file with your Etherscan API key.")
 		os.Exit(1)
 	}
-
 	client := etherscan.NewClient(apiKey)
 	m := model.New(client)
 	p := tea.NewProgram(m, tea.WithAltScreen())

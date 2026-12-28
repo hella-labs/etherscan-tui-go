@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/bubbles/spinner"
+
 	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
 	"github.com/hella-labs/etherscan-tui-go/internal/tui/theme"
 )
@@ -81,6 +83,20 @@ func TestHeader(t *testing.T) {
 		m.UpdateProgramContext(newCtx)
 		if m.ctx != newCtx {
 			t.Error("context not updated correctly")
+		}
+	})
+
+	t.Run("Update and Tick", func(t *testing.T) {
+		m := New(ctx, 1)
+		if cmd := m.Tick(); cmd == nil {
+			t.Error("Tick() should return a command")
+		}
+		if _, cmd := m.Update(spinner.TickMsg{}); cmd == nil {
+			t.Error("Update() should update the fetching spinner")
+		}
+		m.SetLatestBlock("12345", "")
+		if _, cmd := m.Update(spinner.TickMsg{}); cmd != nil {
+			t.Error("Update() should not update the spinner after fetching")
 		}
 	})
 }

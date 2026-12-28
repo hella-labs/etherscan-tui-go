@@ -13,6 +13,23 @@ import (
 	"github.com/hella-labs/etherscan-tui-go/internal/tui/theme"
 )
 
+func TestTruncate(t *testing.T) {
+	tests := []struct {
+		input  string
+		maxLen int
+		want   string
+	}{
+		{"short", 10, "short"},
+		{"long text", 4, "lon…"},
+		{"", 4, ""},
+	}
+	for _, tt := range tests {
+		if got := truncate(tt.input, tt.maxLen); got != tt.want {
+			t.Errorf("truncate(%q, %d) = %q, want %q", tt.input, tt.maxLen, got, tt.want)
+		}
+	}
+}
+
 func TestBlock(t *testing.T) {
 	ctx := &context.ProgramContext{
 		Theme: theme.DefaultTheme(),

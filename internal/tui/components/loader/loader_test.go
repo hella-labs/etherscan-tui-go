@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/bubbles/progress"
+
 	"github.com/hella-labs/etherscan-tui-go/internal/tui/context"
 	"github.com/hella-labs/etherscan-tui-go/internal/tui/theme"
 )
@@ -60,6 +62,17 @@ func TestLoader(t *testing.T) {
 		m.UpdateProgramContext(newCtx)
 		if m.progress.Width != 80 {
 			t.Errorf("expected progress width to be capped at 80, got %d", m.progress.Width)
+		}
+	})
+
+	t.Run("Update Frame and Increment", func(t *testing.T) {
+		m := New(ctx)
+		m.SetText("loading")
+		if _, cmd := m.Update(progress.FrameMsg{}); cmd != nil {
+			t.Error("unexpected command for a zero-progress frame")
+		}
+		if cmd := m.IncrPercent(0.25); cmd == nil {
+			t.Error("IncrPercent() should return a command")
 		}
 	})
 }
