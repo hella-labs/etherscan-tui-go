@@ -48,6 +48,12 @@ jobs:
         path: coverage.out
         if-no-files-found: error
         retention-days: 30
+        
+    - name: Upload coverage reports to Codecov
+      uses: codecov/codecov-action@v5
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
+        slug: hella-labs/etherscan-tui-go
 
     - name: E2E Test
       run: go test ./test/... -v
